@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111317">
+<title>Кровать</title>
+<style>
+:root{--bg:#111317;--card:#1b1e24;--line:#2a2e36;--txt:#e9ecf1;--mut:#8a919e;--acc:#4f8cff;--ok:#3ecf8e;--bad:#ff5d5d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+h1{font-size:20px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+h2{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}
+.beds{display:flex;gap:8px;flex-wrap:wrap}
+.bed{flex:1 1 0;min-width:120px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.bed.on{border-color:var(--acc)}
+.bed .n{font-weight:600}
+.bed .s{font-size:12px;color:var(--mut);margin-top:2px}
+.bed .s.ok{color:var(--ok)}.bed .s.bad{color:var(--bad)}
+.bed .pos{font-size:12px;color:var(--mut);margin-top:4px}
+button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 8px;cursor:pointer;touch-action:none}
+button:active,button.held{background:#263247;border-color:var(--acc)}
+button:disabled{opacity:.35}
+.add{background:transparent;border:2px dashed var(--line);color:var(--mut);flex:1 1 100%;padding:12px}
+.grid{display:grid;gap:8px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+.motor{display:grid;grid-template-columns:92px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.motor .l{color:var(--mut);font-size:15px}
+.motor button{font-size:22px;padding:18px 0}
+.stop{width:100%;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:18px;padding:16px;margin-top:14px}
+.small{font-size:12px;color:var(--mut);margin-top:16px;line-height:1.5}
+#err{display:none;background:#3a1717;border:1px solid #6b2424;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+.ico{font-size:13px;color:var(--mut);font-weight:400}
+</style>
+</head>
+<body>
+<main>
+<h1>Кровать <span class="ico" id="who">—</span></h1>
+<div id="err"></div>
+
+<div class="beds" id="beds">
+  <button class="add" id="add">+ Подключить мотор</button>
+</div>
+
+<h2>Положение</h2>
+<div class="grid g3">
+  <button data-preset="flat">Ровно</button>
+  <button data-preset="zero_g">Zero G</button>
+  <button data-preset="relax">Релакс</button>
+  <button data-preset="tv">TV</button>
+  <button data-preset="anti_snore">Антихрап</button>
+  <button data-preset="memory">Память</button>
+</div>
+
+<h2>Вручную <span class="ico">— держи кнопку</span></h2>
+<div class="motor"><span class="l">Спина</span><button data-hold="head_up">▲</button><button data-hold="head_down">▼</button></div>
+<div class="motor"><span class="l">Ноги</span><button data-hold="foot_up">▲</button><button data-hold="foot_down">▼</button></div>
+<div class="motor"><span class="l">Поясница</span><button data-hold="lumbar_up">▲</button><button data-hold="lumbar_down">▼</button></div>
+
+<h2>Массаж и свет</h2>
+<div class="grid g2">
+  <button data-preset="massage_all">Массаж: уровень</button>
+  <button data-preset="massage_timer">Массаж: таймер</button>
+  <button data-preset="massage_head">Массаж спины</button>
+  <button data-preset="massage_foot">Массаж ног</button>
+  <button data-preset="light" style="grid-column:1/-1">Подсветка под кроватью</button>
+</div>
+
+<button class="stop" id="stop">СТОП</button>
+
+<div class="small">
+Нажми на карточку мотора, чтобы включить/выключить его в управлении — так можно двигать одну половину или обе сразу.
+Пресет едет сам до конца; повторное нажатие любой кнопки во время движения — остановка. Долгое нажатие на карточку — переименовать.
+Мотор держит только одно подключение: если не находится — закрой другие приложения кровати на всех телефонах.
+</div>
+</main>
+
+<script>
+const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const WR='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NT='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const KEY={stop:0,head_up:1,head_down:2,foot_up:4,foot_down:8,lumbar_up:64,lumbar_down:128,
+  massage_all:256,massage_timer:512,massage_foot:1024,massage_head:2048,zero_g:4096,relax:8192,
+  tv:16384,anti_snore:32768,memory:65536,light:131072,flat:134217728};
+const REPEAT_MS=200;
+
+function sbs(a){let s=0;for(const v of a)s+=v<128?v:v-256;return s}
+function frame(v){
+  const p=new Uint8Array([0xAA,0x03,0x00,0x0A,0x00,0x04,0x01,0,0,0,0,0,0xF3,0x55]);
+  p[7]=v&255;p[8]=(v>>>8)&255;p[9]=(v>>>16)&255;p[10]=(v>>>24)&255;
+  p[11]=(~sbs(p.slice(5,11)))&255;return p;
+}
+const PREP1=new TextEncoder().encode('7102060680');
+const PREP2=new Uint8Array([0xAA,0x01,0x00,0x09,0x01,0x21,0x00,0x00,0x02,0x00,0x00,0xD1,0x55]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+const beds=[]; // {dev,ch,name,on,status,head,foot,el,queue}
+const names=JSON.parse(localStorage.getItem('bedNames')||'{}');
+const enabled=JSON.parse(localStorage.getItem('bedOn')||'{}');
+
+function showErr(t){const e=document.getElementById('err');e.textContent=t;e.style.display=t?'block':'none'}
+
+if(!navigator.bluetooth){
+  showErr('Этот браузер не умеет Bluetooth. На iPhone открой эту страницу в бесплатном браузере Bluefy (App Store). На Android/Mac — в Chrome.');
+}
+
+async function write(b,data){
+  if(!b.ch)return;
+  // serialize writes per device
+  b.queue=(b.queue||Promise.resolve()).then(async()=>{
+    try{
+      if(b.ch.writeValueWithoutResponse)await b.ch.writeValueWithoutResponse(data);
+      else await b.ch.writeValue(data);
+    }catch(e){console.warn('write',e)}
+  });
+  return b.queue;
+}
+const targets=()=>beds.filter(b=>b.on&&b.ch);
+async function sendAll(v){await Promise.all(targets().map(b=>write(b,frame(v))))}
+async function stopAll(list){
+  const L=list||beds.filter(b=>b.ch);
+  for(let i=0;i<3;i++){await Promise.all(L.map(b=>write(b,frame(0))));await sleep(REPEAT_MS)}
+}
+
+function onNotify(b,ev){
+  const d=new Uint8Array(ev.target.value.buffer);
+  if(d.length>=8&&d[0]===0xDD&&d[1]===0xEE&&d[2]===0x0C&&d[3]===0x01){
+    b.head=d[4]|(d[5]<<8);b.foot=d[6]|(d[7]<<8);render();
+  }
+}
+
+async function connect(b){
+  b.status='подключаюсь…';render();
+  for(let i=0;i<3;i++){
+    try{
+      const srv=await b.dev.gatt.connect();
+      const s=await srv.getPrimaryService(UART);
+      b.ch=await s.getCharacteristic(WR);
+      const n=await s.getCharacteristic(NT);
+      await n.startNotifications();
+      n.addEventListener('characteristicvaluechanged',e=>onNotify(b,e));
+      await write(b,PREP1);await sleep(300);await write(b,PREP2);await sleep(300);
+      await write(b,frame(0));
+      b.status='подключён';render();return;
+    }catch(e){console.warn(e);await sleep(800)}
+  }
+  b.ch=null;b.status='не подключился';render();
+}
+
+document.getElementById('add').onclick=async()=>{
+  showErr('');
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'KSBT'},{services:[UART]}],optionalServices:[UART]});
+    if(beds.find(x=>x.dev.id===dev.id))return;
+    const key=dev.name||dev.id;
+    const b={dev,key,name:names[key]||(beds.length?'Мотор 2':'Мотор 1'),on:enabled[key]!==false,status:'',head:null,foot:null};
+    beds.push(b);
+    dev.addEventListener('gattserverdisconnected',()=>{b.ch=null;b.status='отключён, переподключаюсь…';render();setTimeout(()=>connect(b),1000)});
+    render();await connect(b);
+  }catch(e){if(e.name!=='NotFoundError')showErr('Не получилось: '+e.message)}
+};
+
+function render(){
+  const box=document.getElementById('beds');
+  box.querySelectorAll('.bed').forEach(x=>x.remove());
+  const add=document.getElementById('add');
+  beds.forEach(b=>{
+    const el=document.createElement('div');el.className='bed'+(b.on?' on':'');
+    const cls=b.ch?'ok':(b.status.startsWith('не')?'bad':'');
+    el.innerHTML=`<div class="n"></div><div class="s ${cls}"></div><div class="pos"></div>`;
+    el.querySelector('.n').textContent=b.name+(b.on?' ✓':'');
+    el.querySelector('.s').textContent=b.status;
+    el.querySelector('.pos').textContent=b.head!=null?`спина ${b.head} · ноги ${b.foot}`:'';
+    el.onclick=()=>{b.on=!b.on;enabled[b.key]=b.on;localStorage.setItem('bedOn',JSON.stringify(enabled));render()};
+    let t;el.onpointerdown=()=>{t=setTimeout(()=>{const n=prompt('Название (например «Левая»)',b.name);if(n){b.name=n;names[b.key]=n;localStorage.setItem('bedNames',JSON.stringify(names));render()}},700)};
+    el.onpointerup=el.onpointerleave=()=>clearTimeout(t);
+    box.insertBefore(el,add);
+  });
+  add.textContent=beds.length?'+ ещё мотор':'+ Подключить мотор';
+  const n=targets().length;
+  document.getElementById('who').textContent=beds.length?(n===beds.length&&n>1?'обе половины':n?targets().map(b=>b.name).join(', '):'ничего не выбрано'):'—';
+}
+
+// hold buttons
+let holdTimer=null,holdBtn=null,holdList=[];
+function startHold(btn){
+  if(holdTimer)endHold();
+  const v=KEY[btn.dataset.hold];holdBtn=btn;btn.classList.add('held');
+  holdList=targets();
+  const tick=()=>Promise.all(holdList.map(b=>write(b,frame(v))));
+  tick();holdTimer=setInterval(tick,REPEAT_MS);
+}
+function endHold(){
+  if(!holdTimer)return;
+  clearInterval(holdTimer);holdTimer=null;holdBtn&&holdBtn.classList.remove('held');
+  stopAll(holdList);
+}
+document.querySelectorAll('[data-hold]').forEach(btn=>{
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);startHold(btn)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,endHold));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endHold()});
+window.addEventListener('blur',endHold);
+
+// presets: single press, bed finishes by itself
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.addEventListener('click',async()=>{
+    const list=targets();if(!list.length){showErr('Сначала подключи мотор и выбери его.');return}
+    showErr('');
+    await Promise.all(list.map(b=>write(b,frame(KEY[btn.dataset.preset]))));
+    await sleep(1300);await stopAll(list);
+  });
+});
+// STOP: a key press interrupts a running preset; 0x10 (tilt, not fitted) is a no-op when idle
+document.getElementById('stop').onclick=async()=>{
+  endHold();const L=beds.filter(b=>b.ch);
+  await Promise.all(L.map(b=>write(b,frame(0x10))));await sleep(REPEAT_MS);await stopAll(L);
+};
+render();
+</script>
+</body>
+</html>
