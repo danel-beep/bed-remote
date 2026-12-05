@@ -125,7 +125,6 @@ function sbs(a){let s=0;for(const v of a)s+=v<128?v:v-256;return s}
 function frame(v){const p=new Uint8Array([0xAA,0x03,0x00,0x0A,0x00,0x04,0x01,0,0,0,0,0,0xF3,0x55]);
   p[7]=v&255;p[8]=(v>>>8)&255;p[9]=(v>>>16)&255;p[10]=(v>>>24)&255;p[11]=(~sbs(p.slice(5,11)))&255;return p}
 const PREP1=new TextEncoder().encode('7102060680');
-function lightFrame(on,level){const p=new Uint8Array([0xAA,0x01,0x00,0x09,on?1:0,0x21,0x00,0x00,0x02,0x00,level&255,0,0x55]);p[11]=(~sbs(p.slice(1,11)))&255;return p}
 const MLV=[0,1,3,6], MNAME={0:'выкл',1:'слабо',3:'средне',6:'сильно'};
 
 // ---------- state ----------
@@ -136,7 +135,7 @@ const slots=[null,null];                     // bed objects by slot (0 = left, 1
 let order=LS('bedOrder')||[];                // device names, index = slot
 let target=LS('bedTarget')??'both';
 let busy=0, abort=false, fastPollUntil=0;
-let lightLevel=LS('lightLevel')??100;
+
 
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function showErr(t){const e=document.getElementById('err');e.textContent=t;e.style.display=t?'block':'none'}
@@ -154,8 +153,7 @@ async function release(list,n=3){for(let i=0;i<n;i++){await send(list,0);await s
 function onNotify(b,ev){
   const d=new Uint8Array(ev.target.value.buffer); const hx=[...d].map(x=>x.toString(16).padStart(2,'0')).join('');
   if(d.length>=16&&d[0]==0xDD&&d[1]==0xEE&&d[2]==0x0C&&d[3]==0x01){ b.pos=[d[4]|d[5]<<8, d[6]|d[7]<<8]; b.posAt=Date.now();
-    b.mass={head:d[8],foot:d[9],min:Math.ceil((d[10]|d[11]<<8)/6000)}; render(); return }
-  if(d.length>=10&&d[0]==0xDD&&d[1]==0xEE&&d[3]==0x93){ b.light={on:!!d[9],level:d[8]}; render(); return }
+    b.mass={head:d[8],foot:d[9],min:Math.ceil((d[10]|d[11]<<8)/6000)}; b.light={on:d[14]>=0x40&&d[14]<=0x7f}; render(); return }
   if(hx!=='8e03010a0063') console.log('RX',b.devName,hx);
 }
 
@@ -258,8 +256,9 @@ async function massageTo(list,zone,want){
     await quick([b],MKEY[zone][fwd?1:0]) } } }
 async function massageOff(){ if(busy) return; const list=targets(); busy++;
   try{ await send(list,0); await sleep(400); await massageTo(list,'head',0); await massageTo(list,'foot',0) } finally{ busy--; render() } }
-async function setLight(on){ const list=targets(); if(!list.length) return toast('Нет подключённой половины');
-  await Promise.all(list.map(b=>write(b,lightFrame(on,lightLevel)))) }
+async function setLight(on){ const list=targets().filter(b=>!b.light||b.light.on!==on); if(!targets().length) return toast('Нет подключённой половины');
+  if(!list.length) return; busy++;
+  try{ await send(list,KEY.light); await sleep(400); await release(list,4); await freshPos(list) } finally{ busy--; render() } }
 function renderExtras(){
   const list=targets(), m=document.getElementById('massage'); m.innerHTML='';
   const lv=z=>{const v=list.map(b=>b.mass?.[z]??0);return Math.max(0,...v)};
@@ -279,13 +278,10 @@ function renderExtras(){
   const off=document.createElement('button'); off.textContent='Выключить массаж'; off.disabled=!anyOn; off.onclick=massageOff; m.appendChild(off);
 
   const lb=document.getElementById('lightbox'); lb.innerHTML='';
-  const st=list.map(b=>b.light).filter(Boolean); const isOn=st.some(l=>l.on&&l.level>0);
+  const isOn=list.some(b=>b.light&&b.light.on);
   const t=document.createElement('button'); t.className='toggle'+(isOn?' on':'');
-  t.innerHTML=`<span>Подсветка под кроватью<small>яркость ${lightLevel}%</small></span><span class="pill">${isOn?'вкл':'выкл'}</span>`;
+  t.innerHTML=`<span>Подсветка под кроватью<small>${list.length===2&&list.some(b=>b.light?.on)!==list.every(b=>b.light?.on)?'горит только с одной стороны':''}</small></span><span class="pill">${isOn?'вкл':'выкл'}</span>`;
   t.onclick=()=>setLight(!isOn); lb.appendChild(t);
-  const r=document.createElement('input'); r.type='range'; r.min=5; r.max=100; r.step=5; r.value=lightLevel;
-  r.style.cssText='width:100%;margin-top:10px;accent-color:var(--acc)';
-  r.onchange=()=>{lightLevel=+r.value; save('lightLevel',lightLevel); setLight(true)}; lb.appendChild(r);
 }
 
 // ---------- render ----------
