@@ -7,75 +7,72 @@
 <meta name="theme-color" content="#101216">
 <title>Кровать</title>
 <style>
-:root{--bg:#101216;--card:#1a1d23;--card2:#22262e;--line:#2b3039;--txt:#eceff4;--mut:#8b93a1;--acc:#5b8cff;--acc2:#2c3f6b;--ok:#3ecf8e;--warn:#f5b84b;--bad:#ff6363}
+:root{--bg:#101216;--card:#1a1d23;--card2:#23272f;--line:#2b3039;--txt:#eceff4;--mut:#8b93a1;--acc:#5b8cff;--acc2:#2c3f6b;--ok:#3ecf8e;--warn:#f5b84b;--bad:#ff6363;--amber:#ffc35a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 28px)}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-h1{font-size:22px;margin:0}
-h2{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin:20px 2px 8px;display:flex;justify-content:space-between;align-items:center}
-h2 .hint{text-transform:none;letter-spacing:0;font-weight:400}
-button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 8px;cursor:pointer;touch-action:none}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px);min-height:100dvh;display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;flex:1}
+button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0;cursor:pointer;touch-action:none}
 button:active,button.held{background:var(--acc2);border-color:var(--acc)}
 button:disabled{opacity:.35}
-.link{background:none;border:none;color:var(--acc);padding:6px 4px;font-size:15px}
-#err{display:none;background:#3a1717;border:1px solid #6b2424;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#2a2f39;border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
+.icon{height:36px;min-width:36px;padding:0 12px;border-radius:18px;font-size:14px;display:flex;align-items:center;gap:6px}
+.icon.on{background:#3a3016;border-color:var(--amber);color:var(--amber)}
+#err{display:none;background:#3a1717;border:1px solid #6b2424;border-radius:10px;padding:10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translateX(-50%);background:#2a2f39;border:1px solid var(--line);padding:9px 13px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 #toast.on{opacity:1}
+.lbl{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;display:flex;justify-content:space-between;align-items:center;margin:2px 2px -2px}
+.lbl span{text-transform:none;letter-spacing:0;font-weight:500}
+.lbl button{font-size:12px;padding:3px 10px;border-radius:8px;text-transform:none;letter-spacing:0;font-weight:500}
 
-/* halves */
-.halves{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.half{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-height:92px;position:relative;cursor:pointer}
-.half.sel{border-color:var(--acc);background:#18223a}
-.half .n{font-weight:650;display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+/* side selector */
+.sides{display:grid;grid-template-columns:1fr 54px 1fr;gap:6px}
+.side{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:7px 9px;cursor:pointer;min-height:64px}
+.side.sel{border-color:var(--acc);background:#18223a}
+.side.empty{display:flex;align-items:center;justify-content:center;color:var(--mut);border-style:dashed;font-size:13px;text-align:center}
+.side .n{font-weight:650;display:flex;align-items:center;gap:6px;font-size:14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}
 .dot.ok{background:var(--ok)}.dot.wait{background:var(--warn)}.dot.bad{background:var(--bad)}
-.half .st{font-size:12px;color:var(--mut);margin-top:2px}
-.bars{margin-top:8px;display:grid;gap:5px}
-.bar{display:grid;grid-template-columns:42px 1fr 34px;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
-.bar i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar{display:grid;grid-template-columns:36px 1fr 28px;align-items:center;gap:5px;font-size:10.5px;color:var(--mut);margin-top:4px}
+.bar i{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar i b{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
-.half.empty{display:flex;align-items:center;justify-content:center;color:var(--mut);border-style:dashed}
+.both{border-radius:14px;border:2px solid var(--line);font-size:13px;font-weight:600;color:var(--mut)}
+.both.sel{border-color:var(--acc);background:var(--acc);color:#fff}
+.sync{font-size:12px;color:var(--mut);display:none;align-items:center;justify-content:space-between;margin-top:-2px}
+.sync.show{display:flex}
+.sync button{font-size:12px;padding:4px 10px;border-radius:8px}
 
-.seg{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:10px;gap:4px}
-.seg button{border:none;background:none;padding:10px 4px;border-radius:10px;font-size:15px;color:var(--mut)}
-.seg button.on{background:var(--acc);color:#fff;font-weight:600}
-.syncnote{font-size:12px;color:var(--mut);margin:6px 2px 0;min-height:16px}
-.syncnote button{font-size:12px;padding:4px 10px;border-radius:8px;margin-left:6px;background:var(--card2)}
-
-.grid{display:grid;gap:8px}.g3{grid-template-columns:1fr 1fr 1fr}.g2{grid-template-columns:1fr 1fr}
-.motor{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
-.motor .l{color:var(--mut);font-size:15px}
-.motor button{font-size:22px;padding:20px 0}
-.toggle{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;text-align:left}
-.toggle.on{border-color:var(--acc);background:#18223a}
-.toggle small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
-.toggle.on .pill{background:var(--acc);color:#fff}
-.stop{width:100%;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:18px;padding:16px;margin-top:18px}
-.small{font-size:12px;color:var(--mut);margin-top:16px;line-height:1.5}
-details{margin-top:14px}
-summary{color:var(--mut);font-size:13px;cursor:pointer}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g3 button{height:42px;font-size:14px}
+.motor{display:grid;grid-template-columns:58px 1fr 1fr;gap:6px;align-items:center}
+.motor .l{color:var(--mut);font-size:14px}
+.motor button{height:50px;font-size:20px}
+.mrow{display:grid;grid-template-columns:58px 44px 1fr 44px;gap:6px;align-items:center}
+.mrow .l{color:var(--mut);font-size:14px}
+.mrow button{height:38px;font-size:20px}
+.mrow .lv{text-align:center;font-size:12px;color:var(--mut)}
+.mrow .lv b{display:block;font-size:14px;letter-spacing:3px;color:var(--txt);font-weight:400}
+.stop{height:48px;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:17px;margin-top:auto}
 </style>
 </head>
 <body>
 <main>
 <header>
   <h1>Кровать</h1>
-  <button class="link" id="connect">Подключить</button>
+  <button class="icon" id="lightbtn" title="Подсветка">💡<span id="lighttxt">свет</span></button>
+  <button class="icon" id="connect">Подключить</button>
 </header>
 <div id="err"></div>
 
-<div class="halves" id="halves"></div>
-<div class="seg" id="seg">
-  <button data-t="0">Левая</button>
-  <button data-t="both">Обе</button>
-  <button data-t="1">Правая</button>
+<div class="sides">
+  <div class="side" id="side0"></div>
+  <button class="both" id="bothbtn">Обе</button>
+  <div class="side" id="side1"></div>
 </div>
-<div class="syncnote" id="syncnote"></div>
+<div class="sync" id="sync"><span>Половины стоят по-разному</span><button id="alignbtn">Выровнять</button></div>
 
-<h2>Положение</h2>
-<div class="grid g3">
+<div class="lbl">Положение</div>
+<div class="g3">
   <button data-preset="flat">Ровно</button>
   <button data-preset="zero_g">Zero G</button>
   <button data-preset="relax">Релакс</button>
@@ -84,27 +81,14 @@ summary{color:var(--mut);font-size:13px;cursor:pointer}
   <button data-preset="memory">Память</button>
 </div>
 
-<h2>Вручную <span class="hint">держи кнопку</span></h2>
+<div class="lbl">Вручную<span>держи кнопку</span></div>
 <div class="motor"><span class="l">Спина</span><button data-hold="0" data-dir="1">▲</button><button data-hold="0" data-dir="-1">▼</button></div>
 <div class="motor"><span class="l">Ноги</span><button data-hold="1" data-dir="1">▲</button><button data-hold="1" data-dir="-1">▼</button></div>
 
-<h2>Массаж <span class="hint" id="mhint"></span></h2>
-<div class="grid" id="massage"></div>
-
-<h2>Подсветка</h2>
-<div id="lightbox"></div>
+<div class="lbl">Массаж<span id="mhint"></span></div>
+<div id="massage"></div>
 
 <button class="stop" id="stop">СТОП</button>
-
-<details>
-  <summary>Как пользоваться</summary>
-  <div class="small">
-  «Обе» — команды идут на обе половины, а после ручного движения они автоматически выравниваются в одно положение.<br>
-  Пресет едет сам до конца; любая кнопка во время движения — остановка.<br>
-  Долгое нажатие на карточку половины — переименовать.<br>
-  Мотор держит одно подключение: если не находится — закрой пульт на других устройствах.
-  </div>
-</details>
 </main>
 <div id="toast"></div>
 
@@ -113,37 +97,33 @@ summary{color:var(--mut);font-size:13px;cursor:pointer}
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const WR='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NT='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const KEY={stop:0,head_up:1,head_down:2,foot_up:4,foot_down:8,interrupt:0x10,
-  massage_level:256,massage_timer:512,massage_foot:1024,massage_head:2048,
-  zero_g:4096,relax:8192,tv:16384,anti_snore:32768,memory:65536,light:131072,flat:134217728};
+const KEY={head_up:1,head_down:2,foot_up:4,foot_down:8,interrupt:0x10,
+  massage_foot:1024,massage_head:2048,zero_g:4096,relax:8192,tv:16384,anti_snore:32768,memory:65536,light:131072,flat:134217728};
 const MOTOR_KEYS=[[KEY.head_down,KEY.head_up],[KEY.foot_down,KEY.foot_up]]; // [down,up]
-const MAXPOS=[20384,14176];                 // measured: head, foot
-const SPEED=[[850,770],[900,870]];          // units/s [down,up]
-const REPEAT_MS=200, TOL=[400,300];
+const MKEY={head:[0x800000,KEY.massage_head],foot:[0x1000000,KEY.massage_foot]};  // [minus,plus]
+const MAXPOS=[20384,14176], SPEED=[[850,770],[900,870]], TOL=[400,300], REPEAT_MS=200;
+const MLV=[0,1,3,6], MNAME={0:'выкл',1:'слабо',3:'средне',6:'сильно'};
+// which physical side each controller is on (checked 2026-12-05 lying on the bed)
+const SIDE_BY_NAME={'KSBT000010556':0,'KSBT000010564':1};
+const SIDE_NAME=['Левая','Правая'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function sbs(a){let s=0;for(const v of a)s+=v<128?v:v-256;return s}
 function frame(v){const p=new Uint8Array([0xAA,0x03,0x00,0x0A,0x00,0x04,0x01,0,0,0,0,0,0xF3,0x55]);
   p[7]=v&255;p[8]=(v>>>8)&255;p[9]=(v>>>16)&255;p[10]=(v>>>24)&255;p[11]=(~sbs(p.slice(5,11)))&255;return p}
 const PREP1=new TextEncoder().encode('7102060680');
-const MLV=[0,1,3,6], MNAME={0:'выкл',1:'слабо',3:'средне',6:'сильно'};
 
 // ---------- state ----------
-const LS=k=>JSON.parse(localStorage.getItem(k)||'null');
-const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const names=LS('bedNames')||{};
-const slots=[null,null];                     // bed objects by slot (0 = left, 1 = right)
-let order=LS('bedOrder')||[];                // device names, index = slot
+const LS=k=>JSON.parse(localStorage.getItem(k)||'null'), save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const slots=[null,null];
 let target=LS('bedTarget')??'both';
-let busy=0, abort=false, fastPollUntil=0;
-
-
-function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
-function showErr(t){const e=document.getElementById('err');e.textContent=t;e.style.display=t?'block':'none'}
+let busy=0, abort=false, fastPollUntil=0, lastPoll=0;
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function showErr(t){$('err').textContent=t;$('err').style.display=t?'block':'none'}
 if(!navigator.bluetooth) showErr('Этот браузер не умеет Bluetooth. На iPhone открой страницу в бесплатном браузере Bluefy, на Mac/Android — в Chrome.');
 
 const live=()=>slots.filter(b=>b&&b.ch);
 function targets(){ if(target==='both') return live(); const b=slots[target]; return b&&b.ch?[b]:[] }
-
 async function write(b,data){ if(!b||!b.ch) return;
   b.q=(b.q||Promise.resolve()).then(async()=>{try{ b.ch.writeValueWithoutResponse?await b.ch.writeValueWithoutResponse(data):await b.ch.writeValue(data)}catch(e){console.warn(e)}});
   return b.q }
@@ -151,42 +131,43 @@ const send=(list,v)=>Promise.all(list.map(b=>write(b,frame(v))));
 async function release(list,n=3){for(let i=0;i<n;i++){await send(list,0);await sleep(REPEAT_MS)}}
 
 function onNotify(b,ev){
-  const d=new Uint8Array(ev.target.value.buffer); const hx=[...d].map(x=>x.toString(16).padStart(2,'0')).join('');
-  if(d.length>=16&&d[0]==0xDD&&d[1]==0xEE&&d[2]==0x0C&&d[3]==0x01){ b.pos=[d[4]|d[5]<<8, d[6]|d[7]<<8]; b.posAt=Date.now();
-    b.mass={head:d[8],foot:d[9],min:Math.ceil((d[10]|d[11]<<8)/6000)}; b.light={on:d[14]>=0x40&&d[14]<=0x7f}; render(); return }
-  if(hx!=='8e03010a0063') console.log('RX',b.devName,hx);
+  const d=new Uint8Array(ev.target.value.buffer);
+  if(d.length>=16&&d[0]==0xDD&&d[1]==0xEE&&d[2]==0x0C&&d[3]==0x01){
+    b.pos=[d[4]|d[5]<<8, d[6]|d[7]<<8]; b.posAt=Date.now();
+    b.mass={head:d[8],foot:d[9],min:Math.ceil((d[10]|d[11]<<8)/6000)}; b.light=d[14]>=0x40&&d[14]<=0x7f; render() }
 }
 
-// ---------- connection ----------
-function slotFor(devName){ let i=order.indexOf(devName); if(i<0){ i=slots[0]?1:0; if(order[i]&&order[i]!==devName&&!slots[1-i]) i=1-i; order[i]=devName; save('bedOrder',order) } return i }
+// ---------- connection (side detected from the controller's name) ----------
+function sideOf(name){ if(name in SIDE_BY_NAME) return SIDE_BY_NAME[name]; return slots[0]&&slots[0].devName!==name?1:0 }
 async function attach(dev){
-  const devName=dev.name||dev.id; const i=slotFor(devName);
-  const b=slots[i]||{devName,pos:[null,null]}; b.dev=dev; b.devName=devName; b.status='подключаюсь…'; slots[i]=b; render();
+  const devName=dev.name||dev.id, i=sideOf(devName);
+  const b=slots[i]&&slots[i].devName===devName?slots[i]:{devName,pos:[null,null]};
+  b.dev=dev; b.status='подключаюсь…'; slots[i]=b; render();
   if(!dev._hooked){ dev.addEventListener('gattserverdisconnected',()=>{b.ch=null;b.status='переподключаюсь…';render();setTimeout(()=>connect(b),1200)}); dev._hooked=1 }
   await connect(b);
 }
 async function connect(b){
   for(let i=0;i<3;i++){ try{
-      const srv=await b.dev.gatt.connect(); const s=await srv.getPrimaryService(UART);
+      const srv=await b.dev.gatt.connect(), s=await srv.getPrimaryService(UART);
       b.ch=await s.getCharacteristic(WR); const n=await s.getCharacteristic(NT);
       await n.startNotifications(); n.addEventListener('characteristicvaluechanged',e=>onNotify(b,e));
       await write(b,PREP1); await sleep(300); await write(b,frame(0));
-      b.status='на связи'; render(); return
+      b.status=''; render(); return
     }catch(e){ console.warn(e); await sleep(800) } }
-  b.ch=null; b.status='не подключился'; render();
+  b.ch=null; b.status='не подключилась'; render();
 }
-document.getElementById('connect').onclick=async()=>{ showErr('');
+async function pick(){ showErr('');
   try{ const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'KSBT'},{services:[UART]}],optionalServices:[UART]});
-       if(slots.some(b=>b&&b.dev&&b.dev.id===dev.id&&b.ch)) return toast('Уже подключено');
+       if(slots.some(b=>b&&b.dev&&b.dev.id===dev.id&&b.ch)) return toast('Эта половина уже подключена');
        await attach(dev);
-       if(live().length<2) toast('Теперь нажми «Подключить» ещё раз для второй половины');
-  }catch(e){ if(e.name!=='NotFoundError') showErr('Не получилось: '+e.message) } };
-(async()=>{ // auto-reconnect to remembered devices (Chrome)
-  if(!navigator.bluetooth?.getDevices) return;
-  try{ for(const d of await navigator.bluetooth.getDevices()) if((d.name||'').startsWith('KSBT')) attach(d) }catch(e){}
-})();
+       const miss=[0,1].filter(i=>!slots[i]||!slots[i].ch);
+       if(miss.length===1) toast(`${SIDE_NAME[1-miss[0]]} подключена. Нажми «Подключить» ещё раз — для ${miss[0]?'правой':'левой'}`);
+  }catch(e){ if(e.name!=='NotFoundError') showErr('Не получилось: '+e.message) } }
+$('connect').onclick=pick;
+(async()=>{ if(!navigator.bluetooth?.getDevices) return;   // Chrome: reconnect remembered halves automatically
+  try{ for(const d of await navigator.bluetooth.getDevices()) if((d.name||'').startsWith('KSBT')) attach(d) }catch(e){} })();
 
-// ---------- position helpers ----------
+// ---------- positions ----------
 const pct=(v,i)=>v==null?null:Math.max(0,Math.min(100,Math.round(v*100/MAXPOS[i])));
 async function freshPos(list){ const t=Date.now(); await send(list,0); for(let k=0;k<10;k++){ await sleep(100); if(list.every(b=>b.posAt>t)) break } }
 async function moveTo(b,i,tgt){
@@ -194,7 +175,7 @@ async function moveTo(b,i,tgt){
     if(b.pos[i]==null) await freshPos([b]);
     const err=tgt-b.pos[i]; if(Math.abs(err)<=TOL[i]) return;
     const up=err>0?1:0, key=MOTOR_KEYS[i][up];
-    let ms=Math.abs(err)/SPEED[i][up]*1000-150; ms=Math.max(200,Math.min(3000,ms));
+    const ms=Math.max(200,Math.min(3000,Math.abs(err)/SPEED[i][up]*1000-150));
     for(let t=0;t<ms&&!abort;t+=REPEAT_MS){ await write(b,frame(key)); await sleep(REPEAT_MS) }
     const t0=Date.now(); await write(b,frame(0)); await sleep(200); await write(b,frame(0));
     for(let k=0;k<8&&!(b.posAt>t0);k++) await sleep(80);
@@ -202,25 +183,23 @@ async function moveTo(b,i,tgt){
 }
 async function equalize(i,dir,list){
   await freshPos(list); if(list.some(b=>b.pos[i]==null)) return;
-  const vals=list.map(b=>b.pos[i]); if(Math.abs(vals[0]-vals[1])<=TOL[i]) return;
-  const tgt=dir>0?Math.max(...vals):dir<0?Math.min(...vals):Math.round((vals[0]+vals[1])/2);
-  toast('Выравниваю половины…');
-  await Promise.all(list.map(b=>moveTo(b,i,tgt)));
+  const v=list.map(b=>b.pos[i]); if(Math.abs(v[0]-v[1])<=TOL[i]) return;
+  const tgt=dir>0?Math.max(...v):dir<0?Math.min(...v):Math.round((v[0]+v[1])/2);
+  toast('Выравниваю половины…'); await Promise.all(list.map(b=>moveTo(b,i,tgt)));
 }
 
 // ---------- manual hold ----------
 let hold=null;
 function startHold(btn){
-  if(busy) return; const list=targets(); if(!list.length) return toast('Нет подключённой половины');
+  if(busy) return; const list=targets(); if(!list.length) return toast('Сначала подключи кровать');
   const i=+btn.dataset.hold, dir=+btn.dataset.dir, key=MOTOR_KEYS[i][dir>0?1:0];
   busy++; abort=false; btn.classList.add('held');
-  const tick=()=>send(list,key); tick();
-  hold={btn,list,i,dir,timer:setInterval(tick,REPEAT_MS)};
+  const tick=()=>send(list,key); tick(); hold={btn,list,i,dir,timer:setInterval(tick,REPEAT_MS)};
 }
 async function endHold(){
   if(!hold) return; const h=hold; hold=null; clearInterval(h.timer); h.btn.classList.remove('held');
   await release(h.list);
-  if(h.list.length===2&&target==='both'&&!abort) await equalize(h.i,h.dir,h.list);
+  if(h.list.length===2&&!abort) await equalize(h.i,h.dir,h.list);
   busy--; render();
 }
 document.querySelectorAll('[data-hold]').forEach(btn=>{
@@ -230,95 +209,72 @@ document.querySelectorAll('[data-hold]').forEach(btn=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endHold()});
 
-// ---------- presets ----------
-async function press(v,list=targets()){ if(!list.length) return toast('Нет подключённой половины');
+// ---------- presets, stop, align ----------
+async function press(v,list=targets()){ if(!list.length) return toast('Сначала подключи кровать');
   await send(list,v); await sleep(1300); await release(list); fastPollUntil=Date.now()+45000 }
 document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{ if(!busy) press(KEY[b.dataset.preset]) }));
-document.getElementById('stop').onclick=async()=>{ abort=true; if(hold) await endHold();
-  const L=live(); await send(L,KEY.interrupt); await sleep(REPEAT_MS); await release(L); abort=false; toast('Стоп') };
+$('stop').onclick=async()=>{ abort=true; if(hold) await endHold(); const L=live();
+  await send(L,KEY.interrupt); await sleep(REPEAT_MS); await release(L); abort=false; toast('Стоп') };
+$('alignbtn').onclick=async()=>{ const L=live(); if(L.length<2||busy) return; busy++; abort=false;
+  for(const i of [0,1]) await equalize(i,0,L); busy--; render() };
 
-// ---------- align button ----------
-async function alignNow(){ const L=live(); if(L.length<2) return; busy++; abort=false;
-  for(const i of [0,1]) await equalize(i,0,L); busy--; render() }
-
-// ---------- massage & light ----------
-const MKEY={head:[0x800000,KEY.massage_head],foot:[0x1000000,KEY.massage_foot]}; // [minus, plus]
+// ---------- massage ----------
 async function quick(list,v){ await send(list,v); await sleep(900); await release(list,3); await sleep(300) }
-async function massageStep(zone,dir){ if(busy) return; const list=targets(); if(!list.length) return toast('Нет подключённой половины');
-  busy++; try{ if(target==='both'&&list.length===2){ // sync both to the same level
-      const cur=list.map(b=>b.mass?.[zone]??0); const base=dir>0?Math.max(...cur):Math.min(...cur);
-      let i=MLV.indexOf(base); if(i<0) i=0; const want=MLV[(i+(dir>0?1:MLV.length-1))%MLV.length];
-      await massageTo(list,zone,want) }
-    else await quick(list,MKEY[zone][dir>0?1:0]) } finally{ busy--; render() } }
 async function massageTo(list,zone,want){
-  for(const b of list){ for(let k=0;k<4;k++){ const lv=b.mass?.[zone]??0; if(lv===want) break;
-    const i=MLV.indexOf(lv), j=MLV.indexOf(want); const fwd=((j-i)+4)%4<=2;
-    await quick([b],MKEY[zone][fwd?1:0]) } } }
+  for(const b of list) for(let k=0;k<4;k++){ const lv=b.mass?.[zone]??0; if(lv===want) break;
+    const i=Math.max(0,MLV.indexOf(lv)), j=MLV.indexOf(want); await quick([b],MKEY[zone][((j-i)+4)%4<=2?1:0]) } }
+async function massageStep(zone,dir){ if(busy) return; const list=targets(); if(!list.length) return toast('Сначала подключи кровать');
+  busy++; try{
+    const cur=list.map(b=>b.mass?.[zone]??0), base=dir>0?Math.max(...cur):Math.min(...cur);
+    const want=MLV[(Math.max(0,MLV.indexOf(base))+(dir>0?1:3))%4];
+    await massageTo(list,zone,want) } finally{ busy--; render() } }
 async function massageOff(){ if(busy) return; const list=targets(); busy++;
-  try{ await send(list,0); await sleep(400); await massageTo(list,'head',0); await massageTo(list,'foot',0) } finally{ busy--; render() } }
-async function setLight(on){ const list=targets().filter(b=>!b.light||b.light.on!==on); if(!targets().length) return toast('Нет подключённой половины');
-  if(!list.length) return; busy++;
-  try{ await send(list,KEY.light); await sleep(400); await release(list,4); await freshPos(list) } finally{ busy--; render() } }
-function renderExtras(){
-  const list=targets(), m=document.getElementById('massage'); m.innerHTML='';
-  const lv=z=>{const v=list.map(b=>b.mass?.[z]??0);return Math.max(0,...v)};
-  for(const [z,label] of [['head','Спина'],['foot','Ноги']]){
-    const v=lv(z), row=document.createElement('div'); row.className='motor';
-    row.innerHTML=`<span class="l">${label}</span>`;
-    const minus=document.createElement('button'),plus=document.createElement('button');
-    minus.textContent='−'; plus.textContent='+'; minus.onclick=()=>massageStep(z,-1); plus.onclick=()=>massageStep(z,1);
-    const mid=document.createElement('div'); mid.style.cssText='grid-column:2/4;display:grid;grid-template-columns:1fr 92px 1fr;gap:8px;align-items:center';
-    const lab=document.createElement('div'); lab.style.cssText='text-align:center;font-size:14px;color:'+(v?'var(--txt)':'var(--mut)');
-    lab.innerHTML=`<div style="font-size:17px;letter-spacing:3px">${[1,3,6].map(x=>v>=x?'●':'○').join('')}</div>${MNAME[v]??v}`;
-    mid.append(minus,lab,plus); row.appendChild(mid); m.appendChild(row);
-  }
-  const anyOn=list.some(b=>b.mass&&(b.mass.head||b.mass.foot));
-  const mins=Math.max(0,...list.map(b=>(b.mass&&(b.mass.head||b.mass.foot))?b.mass.min:0));
-  document.getElementById('mhint').textContent=anyOn?`ещё ${mins} мин`:'';
-  const off=document.createElement('button'); off.textContent='Выключить массаж'; off.disabled=!anyOn; off.onclick=massageOff; m.appendChild(off);
+  try{ await freshPos(list); await massageTo(list,'head',0); await massageTo(list,'foot',0) } finally{ busy--; render() } }
 
-  const lb=document.getElementById('lightbox'); lb.innerHTML='';
-  const isOn=list.some(b=>b.light&&b.light.on);
-  const t=document.createElement('button'); t.className='toggle'+(isOn?' on':'');
-  t.innerHTML=`<span>Подсветка под кроватью<small>${list.length===2&&list.some(b=>b.light?.on)!==list.every(b=>b.light?.on)?'горит только с одной стороны':''}</small></span><span class="pill">${isOn?'вкл':'выкл'}</span>`;
-  t.onclick=()=>setLight(!isOn); lb.appendChild(t);
-}
+// ---------- light ----------
+$('lightbtn').onclick=async()=>{ const all=live(); if(!all.length) return toast('Сначала подключи кровать');
+  const on=!all.some(b=>b.light), list=all.filter(b=>b.light!==on); if(!list.length||busy) return; busy++;
+  try{ await send(list,KEY.light); await sleep(400); await release(list,4); await freshPos(list) } finally{ busy--; render() } };
 
 // ---------- render ----------
 function render(){
-  const box=document.getElementById('halves'); box.innerHTML='';
   [0,1].forEach(i=>{
-    const b=slots[i]; const el=document.createElement('div');
-    const selected=target==='both'||target===i;
-    if(!b){ el.className='half empty'+(selected?' sel':''); el.textContent=i?'Правая — не подключена':'Левая — не подключена'; el.onclick=()=>document.getElementById('connect').click(); box.appendChild(el); return }
-    const nm=names[b.devName]||(i?'Правая':'Левая');
-    el.className='half'+(selected?' sel':'');
-    const cls=b.ch?'ok':(b.status==='не подключился'?'bad':'wait');
-    el.innerHTML=`<div class="n"><span class="dot ${cls}"></span><span></span></div><div class="st"></div>
-      <div class="bars"><div class="bar">Спина<i><b style="width:${pct(b.pos[0],0)??0}%"></b></i><span>${pct(b.pos[0],0)??'–'}%</span></div>
-      <div class="bar">Ноги<i><b style="width:${pct(b.pos[1],1)??0}%"></b></i><span>${pct(b.pos[1],1)??'–'}%</span></div></div>`;
-    el.querySelector('.n span:last-child').textContent=nm; el.querySelector('.st').textContent=b.status||'';
-    el.onclick=()=>{ target=target===i?'both':i; save('bedTarget',target); render() };
-    let t; el.onpointerdown=()=>{t=setTimeout(()=>{const n=prompt('Название половины',nm);if(n){names[b.devName]=n;save('bedNames',names);render()}},700)};
-    el.onpointerup=el.onpointerleave=()=>clearTimeout(t);
-    box.appendChild(el);
+    const b=slots[i], el=$('side'+i), sel=target===i||target==='both';
+    if(!b||!b.ch&&!b.status){ el.className='side empty'+(sel?' sel':''); el.innerHTML=`${SIDE_NAME[i]}<br>не подключена`; el.onclick=pick; return }
+    el.className='side'+(sel?' sel':'');
+    const cls=b.ch?'ok':(b.status==='не подключилась'?'bad':'wait');
+    el.innerHTML=`<div class="n"><span class="dot ${cls}"></span>${SIDE_NAME[i]}<span style="font-weight:400;color:var(--mut);font-size:11px">${b.status||''}</span></div>
+      <div class="bar">Спина<i><b style="width:${pct(b.pos[0],0)??0}%"></b></i><span>${pct(b.pos[0],0)??'–'}%</span></div>
+      <div class="bar">Ноги<i><b style="width:${pct(b.pos[1],1)??0}%"></b></i><span>${pct(b.pos[1],1)??'–'}%</span></div>`;
+    el.onclick=()=>{ target=i; save('bedTarget',target); render() };
   });
-  document.querySelectorAll('#seg button').forEach(btn=>{
-    const t=btn.dataset.t==='both'?'both':+btn.dataset.t; btn.classList.toggle('on',t===target);
-    if(t!=='both'){ const b=slots[t]; btn.textContent=b?(names[b.devName]||(t?'Правая':'Левая')):(t?'Правая':'Левая') }
-    btn.onclick=()=>{target=t;save('bedTarget',target);render()} });
-  const note=document.getElementById('syncnote'); note.innerHTML='';
+  $('bothbtn').className='both'+(target==='both'?' sel':'');
+  $('bothbtn').onclick=()=>{ target='both'; save('bedTarget',target); render() };
   const L=live();
-  if(target==='both'&&L.length===2&&L.every(b=>b.pos[0]!=null)){
-    const d0=Math.abs(pct(L[0].pos[0],0)-pct(L[1].pos[0],0)), d1=Math.abs(pct(L[0].pos[1],1)-pct(L[1].pos[1],1));
-    if(Math.max(d0,d1)>3&&!busy){ note.textContent='Половины стоят по-разному'; const b=document.createElement('button'); b.textContent='Выровнять'; b.onclick=alignNow; note.appendChild(b) }
-  } else if(target==='both'&&L.length===1) note.textContent='Подключена только одна половина';
-  renderExtras();
+  $('connect').style.display=L.length===2?'none':'';
+  $('connect').textContent=L.length===1?'+ вторая':'Подключить';
+  const diff=L.length===2&&L.every(b=>b.pos[0]!=null)&&Math.max(...[0,1].map(i=>Math.abs(pct(L[0].pos[i],i)-pct(L[1].pos[i],i))))>3;
+  $('sync').className='sync'+(target==='both'&&diff&&!busy?' show':'');
+  const lOn=L.some(b=>b.light), lAll=L.length&&L.every(b=>b.light);
+  $('lightbtn').className='icon'+(lOn?' on':''); $('lighttxt').textContent=lOn?(lAll?'вкл':'½'):'выкл';
+  // massage
+  const list=targets(), m=$('massage'); m.innerHTML='';
+  const anyOn=list.some(b=>b.mass&&(b.mass.head||b.mass.foot));
+  for(const [z,label] of [['head','Спина'],['foot','Ноги']]){
+    const v=Math.max(0,...list.map(b=>b.mass?.[z]??0)), row=document.createElement('div'); row.className='mrow';
+    row.innerHTML=`<span class="l">${label}</span><button>−</button><div class="lv"><b>${[1,3,6].map(x=>v>=x?'●':'○').join('')}</b>${MNAME[v]??v}</div><button>+</button>`;
+    const [mi,pl]=row.querySelectorAll('button'); mi.onclick=()=>massageStep(z,-1); pl.onclick=()=>massageStep(z,1);
+    m.appendChild(row); m.appendChild(Object.assign(document.createElement('div'),{style:'height:6px'}));
+  }
+  const mins=Math.max(0,...list.map(b=>(b.mass&&(b.mass.head||b.mass.foot))?b.mass.min:0));
+  $('mhint').innerHTML=anyOn?`ещё ${mins} мин <button id="moff">Выключить</button>`:'';
+  if(anyOn) $('moff').onclick=massageOff;
 }
 
-// ---------- polling ----------
-setInterval(()=>{ if(busy||hold||document.hidden) return; const every=Date.now()<fastPollUntil?1500:6000;
-  if(!render.last||Date.now()-render.last>every){ render.last=Date.now(); send(live(),0) } },500);
+// ---------- polling (positions, massage, light) ----------
+setInterval(()=>{ if(busy||hold||document.hidden) return;
+  const every=Date.now()<fastPollUntil?1500:6000;
+  if(Date.now()-lastPoll>every){ lastPoll=Date.now(); send(live(),0) } },500);
 render();
 </script>
 </body>
