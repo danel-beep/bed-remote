@@ -52,6 +52,7 @@ button:disabled{opacity:.35}
 .mrow button{height:38px;font-size:20px}
 .mrow .lv{text-align:center;font-size:12px;color:var(--mut)}
 .mrow .lv b{display:block;font-size:14px;letter-spacing:3px;color:var(--txt);font-weight:400}
+#minebtn.has{border-color:var(--amber);color:var(--amber)}
 .stop{height:48px;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:17px;margin-top:auto}
 </style>
 </head>
@@ -71,14 +72,14 @@ button:disabled{opacity:.35}
 </div>
 <div class="sync" id="sync"><span>Половины стоят по-разному</span><button id="alignbtn">Выровнять</button></div>
 
-<div class="lbl">Положение</div>
+<div class="lbl">Положение<button id="savebtn">Запомнить моё</button></div>
 <div class="g3">
   <button data-preset="flat">Ровно</button>
   <button data-preset="zero_g">Zero G</button>
   <button data-preset="relax">Релакс</button>
   <button data-preset="tv">TV</button>
   <button data-preset="anti_snore">Антихрап</button>
-  <button data-preset="memory">Память</button>
+  <button id="minebtn">★ Моё</button>
 </div>
 
 <div class="lbl">Вручную<span>держи кнопку</span></div>
@@ -111,6 +112,11 @@ function sbs(a){let s=0;for(const v of a)s+=v<128?v:v-256;return s}
 function frame(v){const p=new Uint8Array([0xAA,0x03,0x00,0x0A,0x00,0x04,0x01,0,0,0,0,0,0xF3,0x55]);
   p[7]=v&255;p[8]=(v>>>8)&255;p[9]=(v>>>16)&255;p[10]=(v>>>24)&255;p[11]=(~sbs(p.slice(5,11)))&255;return p}
 const PREP1=new TextEncoder().encode('7102060680');
+// Transport: served by the Wi-Fi board (http://bedbridge.local:8080) -> talk to its API;
+// otherwise (GitHub Pages / Bluefy) -> Web Bluetooth straight to the controllers.
+const QS=new URLSearchParams(location.search);
+const API=QS.get('board')?`http://${QS.get('board')}:8080`:(location.port==='8080'?'':null);
+const BOARD=API!==null;
 
 // ---------- state ----------
 const LS=k=>JSON.parse(localStorage.getItem(k)||'null'), save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -120,14 +126,18 @@ let busy=0, abort=false, fastPollUntil=0, lastPoll=0;
 const $=id=>document.getElementById(id);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function showErr(t){$('err').textContent=t;$('err').style.display=t?'block':'none'}
-if(!navigator.bluetooth) showErr('Этот браузер не умеет Bluetooth. На iPhone открой страницу в бесплатном браузере Bluefy, на Mac/Android — в Chrome.');
+if(!BOARD&&!navigator.bluetooth) showErr('Этот браузер не умеет Bluetooth. На iPhone открой страницу в бесплатном браузере Bluefy, на Mac/Android — в Chrome.');
 
 const live=()=>slots.filter(b=>b&&b.ch);
 function targets(){ if(target==='both') return live(); const b=slots[target]; return b&&b.ch?[b]:[] }
 async function write(b,data){ if(!b||!b.ch) return;
   b.q=(b.q||Promise.resolve()).then(async()=>{try{ b.ch.writeValueWithoutResponse?await b.ch.writeValueWithoutResponse(data):await b.ch.writeValue(data)}catch(e){console.warn(e)}});
   return b.q }
-const send=(list,v)=>Promise.all(list.map(b=>write(b,frame(v))));
+let fastStateUntil=0;
+const send=(list,v)=>{ if(!list.length) return Promise.resolve();
+  if(BOARD){ fastStateUntil=Date.now()+3000; const m=list.reduce((a,b)=>a|(1<<b.idx),0);
+    return fetch(`${API}/api/key?m=${m}&k=${v}`,{method:'POST'}).catch(e=>console.warn(e)) }
+  return Promise.all(list.map(b=>write(b,frame(v)))) };
 async function release(list,n=3){for(let i=0;i<n;i++){await send(list,0);await sleep(REPEAT_MS)}}
 
 function onNotify(b,ev){
@@ -141,7 +151,7 @@ function onNotify(b,ev){
 function sideOf(name){ if(name in SIDE_BY_NAME) return SIDE_BY_NAME[name]; return slots[0]&&slots[0].devName!==name?1:0 }
 async function attach(dev){
   const devName=dev.name||dev.id, i=sideOf(devName);
-  const b=slots[i]&&slots[i].devName===devName?slots[i]:{devName,pos:[null,null]};
+  const b=slots[i]&&slots[i].devName===devName?slots[i]:{devName,idx:i,pos:[null,null]};
   b.dev=dev; b.status='подключаюсь…'; slots[i]=b; render();
   if(!dev._hooked){ dev.addEventListener('gattserverdisconnected',()=>{b.ch=null;b.status='переподключаюсь…';render();setTimeout(()=>connect(b),1200)}); dev._hooked=1 }
   await connect(b);
@@ -164,7 +174,7 @@ async function pick(){ showErr('');
        if(miss.length===1) toast(`${SIDE_NAME[1-miss[0]]} подключена. Нажми «Подключить» ещё раз — для ${miss[0]?'правой':'левой'}`);
   }catch(e){ if(e.name!=='NotFoundError') showErr('Не получилось: '+e.message) } }
 $('connect').onclick=pick;
-(async()=>{ if(!navigator.bluetooth?.getDevices) return;   // Chrome: reconnect remembered halves automatically
+(async()=>{ if(BOARD||!navigator.bluetooth?.getDevices) return;   // Chrome: reconnect remembered halves automatically
   try{ for(const d of await navigator.bluetooth.getDevices()) if((d.name||'').startsWith('KSBT')) attach(d) }catch(e){} })();
 
 // ---------- positions ----------
@@ -176,8 +186,8 @@ async function moveTo(b,i,tgt){
     const err=tgt-b.pos[i]; if(Math.abs(err)<=TOL[i]) return;
     const up=err>0?1:0, key=MOTOR_KEYS[i][up];
     const ms=Math.max(200,Math.min(3000,Math.abs(err)/SPEED[i][up]*1000-150));
-    for(let t=0;t<ms&&!abort;t+=REPEAT_MS){ await write(b,frame(key)); await sleep(REPEAT_MS) }
-    const t0=Date.now(); await write(b,frame(0)); await sleep(200); await write(b,frame(0));
+    for(let t=0;t<ms&&!abort;t+=REPEAT_MS){ await send([b],key); await sleep(REPEAT_MS) }
+    const t0=Date.now(); await send([b],0); await sleep(200); await send([b],0);
     for(let k=0;k<8&&!(b.posAt>t0);k++) await sleep(80);
   }
 }
@@ -218,6 +228,22 @@ $('stop').onclick=async()=>{ abort=true; if(hold) await endHold(); const L=live(
 $('alignbtn').onclick=async()=>{ const L=live(); if(L.length<2||busy) return; busy++; abort=false;
   for(const i of [0,1]) await equalize(i,0,L); busy--; render() };
 
+// ---------- my position (saved per half: on the board, or in this browser for Bluetooth mode) ----------
+const getMem=i=>{ if(BOARD){ const m=slots[i]?.mem; return m&&m[0]>=0?m:null } return (LS('bedMem')||[])[i]||null };
+async function setMem(i,m){ if(BOARD){ await fetch(`${API}/api/mem?b=${i}&h=${m[0]}&f=${m[1]}`,{method:'POST'}); await pollState() }
+  else { const a=LS('bedMem')||[null,null]; a[i]=m; save('bedMem',a) } }
+$('savebtn').onclick=async()=>{ const list=targets(); if(!list.length) return toast('Сначала подключи кровать'); if(busy) return;
+  busy++; try{ await freshPos(list); const out=[];
+    for(const b of list){ if(b.pos[0]==null) continue; const m=[pct(b.pos[0],0),pct(b.pos[1],1)]; await setMem(b.idx,m);
+      out.push(`${SIDE_NAME[b.idx]}: спина ${m[0]}%, ноги ${m[1]}%`) }
+    toast(out.length?'Запомнил. '+out.join(' · '):'Не вижу положение, попробуй ещё раз') } finally{ busy--; render() } };
+$('minebtn').onclick=async()=>{ const list=targets(); if(!list.length) return toast('Сначала подключи кровать'); if(busy) return;
+  const go=list.filter(b=>getMem(b.idx)); if(!go.length) return toast('Поставь как нравится и нажми «Запомнить моё»');
+  busy++; abort=false; fastPollUntil=Date.now()+20000;
+  try{ await Promise.all(go.map(async b=>{ const m=getMem(b.idx);
+      await moveTo(b,0,Math.round(m[0]*MAXPOS[0]/100)); await moveTo(b,1,Math.round(m[1]*MAXPOS[1]/100)) })) }
+  finally{ busy--; render() } };
+
 // ---------- massage ----------
 async function quick(list,v){ await send(list,v); await sleep(900); await release(list,3); await sleep(300) }
 async function massageTo(list,zone,want){
@@ -240,7 +266,7 @@ $('lightbtn').onclick=async()=>{ const all=live(); if(!all.length) return toast(
 function render(){
   [0,1].forEach(i=>{
     const b=slots[i], el=$('side'+i), sel=target===i||target==='both';
-    if(!b||!b.ch&&!b.status){ el.className='side empty'+(sel?' sel':''); el.innerHTML=`${SIDE_NAME[i]}<br>не подключена`; el.onclick=pick; return }
+    if(!b||!b.ch&&!b.status){ el.className='side empty'+(sel?' sel':''); el.innerHTML=`${SIDE_NAME[i]}<br>${BOARD?'жду плату…':'не подключена'}`; el.onclick=BOARD?null:pick; return }
     el.className='side'+(sel?' sel':'');
     const cls=b.ch?'ok':(b.status==='не подключилась'?'bad':'wait');
     el.innerHTML=`<div class="n"><span class="dot ${cls}"></span>${SIDE_NAME[i]}<span style="font-weight:400;color:var(--mut);font-size:11px">${b.status||''}</span></div>
@@ -251,7 +277,8 @@ function render(){
   $('bothbtn').className='both'+(target==='both'?' sel':'');
   $('bothbtn').onclick=()=>{ target='both'; save('bedTarget',target); render() };
   const L=live();
-  $('connect').style.display=L.length===2?'none':'';
+  $('connect').style.display=BOARD||L.length===2?'none':'';
+  $('minebtn').className=targets().some(b=>getMem(b.idx))?'has':'';
   $('connect').textContent=L.length===1?'+ вторая':'Подключить';
   const diff=L.length===2&&L.every(b=>b.pos[0]!=null)&&Math.max(...[0,1].map(i=>Math.abs(pct(L[0].pos[i],i)-pct(L[1].pos[i],i))))>3;
   $('sync').className='sync'+(target==='both'&&diff&&!busy?' show':'');
@@ -275,6 +302,17 @@ function render(){
 setInterval(()=>{ if(busy||hold||document.hidden) return;
   const every=Date.now()<fastPollUntil?1500:6000;
   if(Date.now()-lastPoll>every){ lastPoll=Date.now(); send(live(),0) } },500);
+// ---------- board state ----------
+async function pollState(){
+  try{ const r=await fetch(`${API}/api/state`,{cache:'no-store'}), j=await r.json(); showErr('');
+    j.b.forEach((x,i)=>{ const b=slots[i]||(slots[i]={devName:x.n,idx:i,pos:[null,null]});
+      b.ch=x.c?1:null; b.status=x.c?'':'нет связи';
+      if(x.s!==b.seq){ b.seq=x.s; if(x.h>=0){ b.pos=[x.h,x.f]; b.posAt=Date.now() }
+        b.mass={head:x.mh,foot:x.mf,min:Math.ceil(x.mr/6000)}; if(x.l>=0) b.light=x.l===1 }
+      b.mem=x.mem });
+  }catch(e){ showErr('Плата не отвечает. Телефон в домашнем Wi-Fi? Плата включена?') }
+  render() }
+if(BOARD){ (async function loop(){ await pollState(); setTimeout(loop,(busy||hold||Date.now()<fastStateUntil)?150:1000) })() }
 render();
 </script>
 </body>
