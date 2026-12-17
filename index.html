@@ -95,6 +95,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:34px}
   <button class="both" id="bothbtn">Обе</button>
   <div class="side" id="side1"></div>
 </div>
+<div class="card" id="massbar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px"><span id="masstxt"></span><button id="upbtn" style="height:36px;padding:0 14px;background:var(--ok);border-color:var(--ok);color:#06210f;font-weight:650">Я встал</button></div>
 <div class="sync" id="sync"><span>Половины стоят по-разному</span><button id="alignbtn">Выровнять</button></div>
 
 <div class="lbl">Положение<button id="savebtn">Запомнить моё</button></div>
@@ -368,8 +369,13 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.datas
 if(BOARD){ $('tabs').hidden=false; showTab(LS('bedTab')||'bed') }
 
 // curtains
-function renderCur(){ const c=board?.cu; if(!c) return;
-  $('clock').textContent=board.t?`Сейчас ${board.t}`:'Часы ещё не синхронизированы';
+function renderMass(){ const ma=board?.ma??-1, sx=board?.sx, bar=$('massbar'); bar.style.display=(ma>=0||sx)?'flex':'none';
+  $('upbtn').style.display=sx?'none':'';
+  if(sx) $('masstxt').textContent=ma>=0?`Массаж через ${Math.floor(ma/60)}:${two(ma%60)}. Выключится, только когда встанешь`:(board.son?'Массаж до тех пор, пока не встанешь 😈':'Слежу 5 минут, чтобы ты не лёг обратно');
+  else if(ma>=0) $('masstxt').textContent=ma>0?`Массаж через ${Math.floor(ma/60)}:${two(ma%60)}`:'Включаю массаж…';
+  const rd=board?.rd; $('clock').textContent=(board?.t?`Сейчас ${board.t}`:'Часы ещё не синхронизированы')+' · '+(rd?.ok?(rd.p?`датчик: ты в кровати (${rd.d} см)`:'датчик: в кровати никого'):'датчика присутствия нет') }
+$('upbtn').onclick=async()=>{ await fetch(`${API}/api/up`,{method:'POST'}).catch(()=>{}); toast('Доброе утро! Массаж отменён'); await pollState() };
+function renderCur(){ renderMass(); const c=board?.cu; if(!c) return;
   if(!c.a){ $('curpct').textContent='–'; $('cursub').textContent='Ищу шторы… (держи их включёнными)'; return }
   const moving=c.p>=0&&c.p!==c.o;
   $('curpct').textContent=c.o>=0?`${c.o}%`:'–';
@@ -391,6 +397,8 @@ function daysText(d){ if(!d) return 'один раз'; if(d===127) return 'ка�
   return DAYS.filter((_,i)=>d&(1<<i)).join(', ') }
 function whatText(r){ const a=[];
   if(r.c>=0) a.push(r.c>=95?'открыть шторы':r.c<=5?'закрыть шторы':`шторы ${r.c}%`);
+  const MS={1:'слабый',3:'средний',6:'сильный'};
+  if(r.s&&r.ms) a.push(`массаж ${MS[r.ms]} ${r.md?'через '+r.md+' мин, если не встал':'сразу'}${r.x?' — не отпустит, пока не встанешь':''}`);
   if(r.s&&(r.hd>=0||r.ft>=0)){ const side=r.s===3?'обе половины':r.s===1?'левая':'правая';
     a.push(`${side}: ${r.hd>=0?'спина '+r.hd+'%':''}${r.hd>=0&&r.ft>=0?', ':''}${r.ft>=0?'ноги '+r.ft+'%':''}${r.g?' (плавно)':''}`) }
   return a.join(' · ')||'ничего не делает' }
@@ -421,13 +429,23 @@ function editor(r){ const e=document.createElement('div'); e.className='ed'; e.o
    <div><label>Кровать</label><select id="e_s">${opt([[0,'не трогать'],[1,'левая половина'],[2,'правая половина'],[3,'обе половины']],r.s)}</select></div>
    <div class="g2"><div><label>Спина</label><select id="e_hd">${opt(PCT,r.hd)}</select></div><div><label>Ноги</label><select id="e_ft">${opt(PCT,r.ft)}</select></div></div>
    <div class="chips"><button id="e_g" class="${r.g?'sel':''}">Плавно поднимать спину</button></div>
+   <div class="g2"><div><label>Массаж</label><select id="e_ms">${opt([[0,'выкл'],[1,'слабый'],[3,'средний'],[6,'сильный']],r.ms)}</select></div>
+     <div><label>Включить</label><select id="e_md">${opt([[0,'сразу'],[1,'через 1 мин'],[2,'через 2 мин'],[3,'через 3 мин'],[5,'через 5 мин'],[10,'через 10 мин']],r.md)}</select></div></div>
+   <div class="chips"><button id="e_x" class="${r.x?'sel':''}">Не отпускать, пока не встану</button></div>
+   <div class="hint" id="e_xh"></div>
    <div class="g2"><button id="e_run">Запустить сейчас</button><button id="e_save" style="background:var(--acc);border-color:var(--acc)">Сохранить</button></div>`;
   const dd=()=>e.querySelectorAll('#e_d button').forEach(b=>b.classList.toggle('sel',!!(days&(1<<b.dataset.i))));
   e.querySelectorAll('#e_d button').forEach(b=>b.onclick=()=>{days^=1<<b.dataset.i; dd()}); dd();
   const g=e.querySelector('#e_g'); g.onclick=()=>g.classList.toggle('sel');
+  const x=e.querySelector('#e_x'), xh=()=>{ e.querySelector('#e_xh').textContent=x.classList.contains('sel')
+    ?(board?.rd?.ok?'Массаж нельзя выключить: он идёт, пока датчик видит тебя в кровати, выключается, когда встаёшь, и включается снова, если ляжешь в течение 5 минут. Предел — 30 минут.'
+      :'Нужен датчик присутствия — его пока нет, поэтому будет обычный массаж (отменяется кнопкой «Я встал»).')
+    :'Массаж отменится, если нажмёшь «Я встал», СТОП или любую кнопку пульта.' };
+  x.onclick=()=>{ x.classList.toggle('sel'); xh() }; xh();
   const read=()=>{ const [h,m]=e.querySelector('#e_t').value.split(':').map(Number);
     return {n:e.querySelector('#e_n').value.trim(),h,m,d:days,c:e.querySelector('#e_c').value,s:e.querySelector('#e_s').value,
-      hd:e.querySelector('#e_hd').value,ft:e.querySelector('#e_ft').value,g:g.classList.contains('sel')?1:0} };
+      hd:e.querySelector('#e_hd').value,ft:e.querySelector('#e_ft').value,g:g.classList.contains('sel')?1:0,
+      ms:e.querySelector('#e_ms').value,md:e.querySelector('#e_md').value,x:x.classList.contains('sel')?1:0} };
   e.querySelector('#e_save').onclick=async()=>{ const q=read(); q.on=1; editing=-1; await saveRule(r.i,q); toast(`Сохранено: ${two(q.h)}:${two(q.m)}, ${daysText(q.d)}`) };
   e.querySelector('#e_run').onclick=async()=>{ await saveRule(r.i,read()); await fetch(`${API}/api/run?i=${r.i}`,{method:'POST'}); toast('Запускаю. Остановить — СТОП на вкладке «Кровать»') };
   return e }
