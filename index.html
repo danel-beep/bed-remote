@@ -53,6 +53,30 @@ button:disabled{opacity:.35}
 .mrow .lv{text-align:center;font-size:12px;color:var(--mut)}
 .mrow .lv b{display:block;font-size:14px;letter-spacing:3px;color:var(--txt);font-weight:400}
 #minebtn.has{border-color:var(--amber);color:var(--amber)}
+section{display:flex;flex-direction:column;gap:8px;flex:1}
+section[hidden],.tabs[hidden]{display:none}
+.tabs{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);padding-top:6px}
+.tabs button{height:44px;font-size:14px;border-radius:12px}
+.tabs button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.big{font-size:40px;font-weight:700;text-align:center}
+.sub{color:var(--mut);font-size:13px;text-align:center}
+input[type=range]{width:100%;accent-color:var(--acc);height:34px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.g2 button,.g3b button{height:48px;font-size:15px}
+.g3b{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rule{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;cursor:pointer}
+.rule .t{font-size:30px;font-weight:650}.rule .n{font-size:13px;color:var(--mut)}
+.rule.off .t{color:var(--mut)}
+.tg{width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;border:0}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--ok)}.tg.on::after{left:25px}
+.ed{display:flex;flex-direction:column;gap:9px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.ed label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px}
+.ed input[type=text],.ed input[type=time],.ed select{width:100%;font:inherit;font-size:16px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px;-webkit-user-select:text;user-select:text}
+.chips{display:flex;gap:5px;flex-wrap:wrap}.chips button{height:34px;min-width:40px;padding:0 9px;font-size:13px;border-radius:17px}
+.chips button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.hint{font-size:12px;color:var(--mut);line-height:1.4}
 .stop{height:48px;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:17px;margin-top:auto}
 </style>
 </head>
@@ -65,6 +89,7 @@ button:disabled{opacity:.35}
 </header>
 <div id="err"></div>
 
+<section id="tab-bed">
 <div class="sides">
   <div class="side" id="side0"></div>
   <button class="both" id="bothbtn">Обе</button>
@@ -90,6 +115,24 @@ button:disabled{opacity:.35}
 <div id="massage"></div>
 
 <button class="stop" id="stop">СТОП</button>
+</section>
+
+<section id="tab-cur" hidden>
+  <div class="card"><div class="big" id="curpct">–</div><div class="sub" id="cursub">ищу шторы…</div></div>
+  <input type="range" id="curslider" min="0" max="100" step="5">
+  <div class="g2"><button id="curopen">Открыть</button><button id="curclose">Закрыть</button></div>
+  <div class="g3b"><button data-cur="25">25%</button><button data-cur="50">50%</button><button data-cur="75">75%</button></div>
+  <div class="hint">Шторы управляются платой по Bluetooth напрямую — хаб SwitchBot не нужен.</div>
+</section>
+
+<section id="tab-al" hidden>
+  <div class="sub" id="clock"></div>
+  <div id="rules" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="hint">Будильники выполняет сама плата — телефон и HomePod не нужны.<br>
+  Первый будильник («Будильник Siri») можно ставить голосом: «Привет, Siri, разбуди кровать» → «Во сколько?» → «в 10». Он срабатывает один раз.</div>
+</section>
+
+<nav class="tabs" id="tabs" hidden><button data-tab="bed" class="sel">Кровать</button><button data-tab="cur">Шторы</button><button data-tab="al">Будильник</button></nav>
 </main>
 <div id="toast"></div>
 
@@ -224,6 +267,7 @@ async function press(v,list=targets()){ if(!list.length) return toast('Снач�
   await send(list,v); await sleep(1300); await release(list); fastPollUntil=Date.now()+45000 }
 document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{ if(!busy) press(KEY[b.dataset.preset]) }));
 $('stop').onclick=async()=>{ abort=true; if(hold) await endHold(); const L=live();
+  if(BOARD) fetch(`${API}/api/stop`,{method:'POST'}).catch(()=>{});
   await send(L,KEY.interrupt); await sleep(REPEAT_MS); await release(L); abort=false; toast('Стоп') };
 $('alignbtn').onclick=async()=>{ const L=live(); if(L.length<2||busy) return; busy++; abort=false;
   for(const i of [0,1]) await equalize(i,0,L); busy--; render() };
@@ -310,8 +354,84 @@ async function pollState(){
       if(x.s!==b.seq){ b.seq=x.s; if(x.h>=0){ b.pos=[x.h,x.f]; b.posAt=Date.now() }
         b.mass={head:x.mh,foot:x.mf,min:Math.ceil(x.mr/6000)}; if(x.l>=0) b.light=x.l===1 }
       b.mem=x.mem });
+    board=j; renderCur();
   }catch(e){ showErr('Плата не отвечает. Телефон в домашнем Wi-Fi? Плата включена?') }
   render() }
+// ---------- tabs (board only: curtains + alarms live on the board) ----------
+let board=null, tab='bed', rules=[], editing=-1, curDrag=false;
+const TITLES={bed:'Кровать',cur:'Шторы',al:'Будильник'};
+function showTab(t){ tab=t; document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='tab-'+t);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('sel',b.dataset.tab===t));
+  document.querySelector('h1').textContent=TITLES[t]; $('lightbtn').style.display=t==='bed'?'':'none';
+  if(t==='al') loadRules(); save('bedTab',t) }
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+if(BOARD){ $('tabs').hidden=false; showTab(LS('bedTab')||'bed') }
+
+// curtains
+function renderCur(){ const c=board?.cu; if(!c) return;
+  $('clock').textContent=board.t?`Сейчас ${board.t}`:'Часы ещё не синхронизированы';
+  if(!c.a){ $('curpct').textContent='–'; $('cursub').textContent='Ищу шторы… (держи их включёнными)'; return }
+  const moving=c.p>=0&&c.p!==c.o;
+  $('curpct').textContent=c.o>=0?`${c.o}%`:'–';
+  $('cursub').textContent=(moving?`еду к ${c.p}% · `:'')+(c.o>=0?(c.o>=95?'открыты':c.o<=5?'закрыты':'приоткрыты'):'')+(c.b>=0?` · батарея ${c.b}%`:'');
+  if(!curDrag&&c.o>=0) $('curslider').value=moving?c.p:c.o }
+async function curTo(o){ toast(o>=95?'Открываю шторы':o<=5?'Закрываю шторы':`Шторы → ${o}%`);
+  fastStateUntil=Date.now()+20000;
+  try{ const r=await fetch(`${API}/api/curtain?o=${o}`,{method:'POST'}); board=await r.json(); renderCur() }catch(e){ toast('Плата не отвечает') } }
+$('curopen').onclick=()=>curTo(100); $('curclose').onclick=()=>curTo(0);
+document.querySelectorAll('[data-cur]').forEach(b=>b.onclick=()=>curTo(+b.dataset.cur));
+const sl=$('curslider'); sl.style.touchAction='auto';
+sl.addEventListener('input',()=>{curDrag=true; $('curpct').textContent=sl.value+'%'});
+sl.addEventListener('change',()=>{curDrag=false; curTo(+sl.value)});
+
+// alarms
+const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const two=n=>String(n).padStart(2,'0');
+function daysText(d){ if(!d) return 'один раз'; if(d===127) return 'каждый день'; if(d===31) return 'по будням'; if(d===96) return 'по выходным';
+  return DAYS.filter((_,i)=>d&(1<<i)).join(', ') }
+function whatText(r){ const a=[];
+  if(r.c>=0) a.push(r.c>=95?'открыть шторы':r.c<=5?'закрыть шторы':`шторы ${r.c}%`);
+  if(r.s&&(r.hd>=0||r.ft>=0)){ const side=r.s===3?'обе половины':r.s===1?'левая':'правая';
+    a.push(`${side}: ${r.hd>=0?'спина '+r.hd+'%':''}${r.hd>=0&&r.ft>=0?', ':''}${r.ft>=0?'ноги '+r.ft+'%':''}${r.g?' (плавно)':''}`) }
+  return a.join(' · ')||'ничего не делает' }
+async function loadRules(){ try{ rules=await (await fetch(`${API}/api/rules`,{cache:'no-store'})).json(); renderRules() }catch(e){} }
+async function saveRule(i,q){ const u=new URLSearchParams(q); u.set('i',i);
+  rules=await (await fetch(`${API}/api/rule?${u}`,{method:'POST'})).json(); renderRules() }
+const used=r=>r.on||r.i===0||r.n;
+function renderRules(){ const box=$('rules'); box.innerHTML='';
+  const shown=rules.filter(used); const free=rules.find(r=>!used(r));
+  for(const r of shown){ const el=document.createElement('div'); el.className='card';
+    el.innerHTML=`<div class="rule ${r.on?'':'off'}"><div class="t">${two(r.h)}:${two(r.m)}</div><button class="tg ${r.on?'on':''}"></button>
+      <div class="n" style="grid-column:1/3">${r.n||'Будильник'} · ${daysText(r.d)}<br>${whatText(r)}</div></div>`;
+    el.querySelector('.tg').onclick=e=>{ e.stopPropagation(); saveRule(r.i,{on:r.on?0:1}).then(()=>toast(r.on?'Выключен':`Включён на ${two(r.h)}:${two(r.m)}`)) };
+    el.querySelector('.rule').onclick=()=>{ editing=editing===r.i?-1:r.i; renderRules() };
+    if(editing===r.i) el.appendChild(editor(r));
+    box.appendChild(el) }
+  if(free){ const b=document.createElement('button'); b.style.height='44px'; b.textContent='+ Добавить будильник';
+    b.onclick=()=>saveRule(free.i,{n:'Будильник',h:8,m:0,d:31,s:2,hd:100,ft:0,c:100,g:1,on:0}).then(()=>{editing=free.i;renderRules()});
+    box.appendChild(b) } }
+function opt(vals,cur){ return vals.map(([v,t])=>`<option value="${v}" ${v==cur?'selected':''}>${t}</option>`).join('') }
+const PCT=[[-1,'не трогать'],...[0,10,20,30,40,50,60,70,80,90,100].map(v=>[v,v+'%'])];
+function editor(r){ const e=document.createElement('div'); e.className='ed'; e.onclick=ev=>ev.stopPropagation();
+  let days=r.d;
+  e.innerHTML=`<div><label>Название</label><input type="text" id="e_n" maxlength="11" value="${(r.n||'').replace(/"/g,'')}"></div>
+   <div><label>Время</label><input type="time" id="e_t" value="${two(r.h)}:${two(r.m)}"></div>
+   <div><label>Дни (ничего не выбрано — один раз)</label><div class="chips" id="e_d">${DAYS.map((d,i)=>`<button data-i="${i}">${d}</button>`).join('')}</div></div>
+   <div><label>Шторы</label><select id="e_c">${opt([[-1,'не трогать'],[100,'открыть'],[50,'наполовину'],[0,'закрыть']],r.c)}</select></div>
+   <div><label>Кровать</label><select id="e_s">${opt([[0,'не трогать'],[1,'левая половина'],[2,'правая половина'],[3,'обе половины']],r.s)}</select></div>
+   <div class="g2"><div><label>Спина</label><select id="e_hd">${opt(PCT,r.hd)}</select></div><div><label>Ноги</label><select id="e_ft">${opt(PCT,r.ft)}</select></div></div>
+   <div class="chips"><button id="e_g" class="${r.g?'sel':''}">Плавно поднимать спину</button></div>
+   <div class="g2"><button id="e_run">Запустить сейчас</button><button id="e_save" style="background:var(--acc);border-color:var(--acc)">Сохранить</button></div>`;
+  const dd=()=>e.querySelectorAll('#e_d button').forEach(b=>b.classList.toggle('sel',!!(days&(1<<b.dataset.i))));
+  e.querySelectorAll('#e_d button').forEach(b=>b.onclick=()=>{days^=1<<b.dataset.i; dd()}); dd();
+  const g=e.querySelector('#e_g'); g.onclick=()=>g.classList.toggle('sel');
+  const read=()=>{ const [h,m]=e.querySelector('#e_t').value.split(':').map(Number);
+    return {n:e.querySelector('#e_n').value.trim(),h,m,d:days,c:e.querySelector('#e_c').value,s:e.querySelector('#e_s').value,
+      hd:e.querySelector('#e_hd').value,ft:e.querySelector('#e_ft').value,g:g.classList.contains('sel')?1:0} };
+  e.querySelector('#e_save').onclick=async()=>{ const q=read(); q.on=1; editing=-1; await saveRule(r.i,q); toast(`Сохранено: ${two(q.h)}:${two(q.m)}, ${daysText(q.d)}`) };
+  e.querySelector('#e_run').onclick=async()=>{ await saveRule(r.i,read()); await fetch(`${API}/api/run?i=${r.i}`,{method:'POST'}); toast('Запускаю. Остановить — СТОП на вкладке «Кровать»') };
+  return e }
+
 if(BOARD){ (async function loop(){ await pollState(); setTimeout(loop,(busy||hold||Date.now()<fastStateUntil)?150:1000) })() }
 render();
 </script>
