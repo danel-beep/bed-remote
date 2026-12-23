@@ -13,7 +13,8 @@ html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.25 -apple-s
 main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px);min-height:100dvh;display:flex;flex-direction:column;gap:8px}
 header{display:flex;align-items:center;gap:8px}
 h1{font-size:20px;margin:0;flex:1}
-button{transition:none;font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0;cursor:pointer;touch-action:none}
+button{transition:none;font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0;cursor:pointer;touch-action:manipulation}
+[data-hold]{touch-action:none}
 button:active,button.held{background:var(--acc2);border-color:var(--acc)}
 button:disabled{opacity:.35}
 .icon{height:36px;min-width:36px;padding:0 12px;border-radius:18px;font-size:14px;display:flex;align-items:center;gap:6px}
@@ -55,7 +56,7 @@ button:disabled{opacity:.35}
 #minebtn.has{border-color:var(--amber);color:var(--amber)}
 section{display:flex;flex-direction:column;gap:8px;flex:1}
 section[hidden],.tabs[hidden]{display:none}
-.tabs{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);padding-top:6px}
+.tabs{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);padding-top:6px}
 .tabs button{height:44px;font-size:14px;border-radius:12px}
 .tabs button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -77,7 +78,16 @@ input[type=range]{width:100%;accent-color:var(--acc);height:34px}
 .chips{display:flex;gap:5px;flex-wrap:wrap}.chips button{height:34px;min-width:40px;padding:0 9px;font-size:13px;border-radius:17px}
 .chips button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
 .hint{font-size:12px;color:var(--mut);line-height:1.4}
-.stop{height:48px;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:17px;margin-top:auto}
+/* 3D room */
+#room{position:relative;height:clamp(250px,38dvh,340px);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#101216;touch-action:none;flex:none}
+#room.tall{height:clamp(320px,52dvh,470px)}
+#room canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pill{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:14px;background:rgba(16,18,22,.74);color:#fff;border:1px solid rgba(255,255,255,.22);will-change:transform}
+.pill.go{background:rgba(52,98,230,.92);border-color:#a9c2ff}
+.pill.hot{font-size:15px;padding:7px 12px}
+.sides.mini .side{min-height:42px;padding:0 10px;display:flex;align-items:center;justify-content:center}
+.sides.mini .bar{display:none}
+.stop{height:48px;background:#3a1717;border-color:#6b2424;color:#ffb4b4;font-weight:700;font-size:17px;margin-top:auto;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 58px);flex:none;z-index:2;box-shadow:0 12px 0 var(--bg),0 -8px 0 var(--bg)}
 </style>
 </head>
 <body>
@@ -109,9 +119,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:34px}
   <button id="minebtn">★ Моё</button>
 </div>
 
-<div class="lbl">Вручную<span>держи кнопку</span></div>
+<div class="lbl" id="manlbl">Тяни кровать или шторы<i style="flex:1"></i><button id="alignbtn2" style="display:none;margin-right:6px">Выровнять</button><button id="manbtn">Кнопки</button></div>
+<div id="room" data-wall="img/wall.webp" data-view="img/view.webp"><canvas></canvas></div>
+<div id="manual" hidden style="display:contents">
 <div class="motor"><span class="l">Спина</span><button data-hold="0" data-dir="1">▲</button><button data-hold="0" data-dir="-1">▼</button></div>
 <div class="motor"><span class="l">Ноги</span><button data-hold="1" data-dir="1">▲</button><button data-hold="1" data-dir="-1">▼</button></div>
+</div>
 
 <div class="lbl">Массаж<span id="mhint"></span></div>
 <div id="massage"></div>
@@ -120,7 +133,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:34px}
 </section>
 
 <section id="tab-cur" hidden>
-  <div class="card"><div class="big" id="curpct">–</div><div class="sub" id="cursub">ищу шторы…</div></div>
+  <div id="curroom"></div>
+  <div class="card" id="curcard"><div class="big" id="curpct">–</div><div class="sub" id="cursub">ищу шторы…</div></div>
   <input type="range" id="curslider" min="0" max="100" step="5">
   <div class="g2"><button id="curopen">Открыть</button><button id="curclose">Закрыть</button></div>
   <div class="g3b"><button data-cur="25">25%</button><button data-cur="50">50%</button><button data-cur="75">75%</button></div>
@@ -138,6 +152,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:34px}
 </main>
 <div id="toast"></div>
 
+<script src="scene.js"></script>
 <script>
 // ---------- protocol ----------
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -291,9 +306,10 @@ async function press(v,list=targets()){ if(!list.length) return toast('Снач�
   if(BOARD) return cmd(`p${maskOf(list)} ${v}`);
   await send(list,v); await sleep(1300); await release(list); fastPollUntil=Date.now()+45000 }
 document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{ if(!busy) press(KEY[b.dataset.preset]) }));
-$('stop').onpointerdown=()=>{ if(BOARD){ if(hold){ clearInterval(hold.timer); hold.btn.classList.remove('held'); hold=null } cmd('s'); toast('Стоп') } };
+$('stop').onpointerdown=()=>{ if(BOARD){ if(hold){ clearInterval(hold.timer); hold.btn.classList.remove('held'); hold=null } cmd('s'); toast('Стоп'); pend.bed=[[null,null],[null,null]]; syncRoom() } };
 $('stop').onclick=async()=>{ if(BOARD) return; abort=true; if(hold) await endHold(); const L=live();
   await send(L,KEY.interrupt); await sleep(REPEAT_MS); await release(L); abort=false; toast('Стоп') };
+$('alignbtn2').onclick=()=>$('alignbtn').onclick();
 $('alignbtn').onclick=async()=>{ const L=live(); if(L.length<2||busy) return; if(BOARD) return cmd('e2 0'); busy++; abort=false;
   for(const i of [0,1]) await equalize(i,0,L); busy--; render() };
 
@@ -358,7 +374,7 @@ function render(){
   $('minebtn').className=targets().some(b=>getMem(b.idx))?'has':'';
   $('connect').textContent=L.length===1?'+ вторая':'Подключить';
   const diff=L.length===2&&L.every(b=>b.pos[0]!=null)&&Math.max(...[0,1].map(i=>Math.abs(pct(L[0].pos[i],i)-pct(L[1].pos[i],i))))>3;
-  $('sync').className='sync'+(target==='both'&&diff&&!busy?' show':'');
+  const dif=target==='both'&&diff&&!busy; $('sync').className='sync'+(dif&&!room?' show':''); $('alignbtn2').style.display=dif&&room?'':'none';
   const lOn=L.some(b=>b.light), lAll=L.length&&L.every(b=>b.light);
   $('lightbtn').className='icon'+(lOn?' on':''); $('lighttxt').textContent=lOn?(lAll?'вкл':'½'):'выкл';
   // massage
@@ -375,7 +391,31 @@ function render(){
   const dn=BOARD?live().filter(b=>!b.ok):[]; $('dead').style.display=dn.length?'block':'none';
   if(dn.length) $('dead').textContent=`${dn.map(b=>SIDE_NAME[b.idx]).join(' и ')} половина не отвечает: её блок управления завис, плата не видит, включён ли там массаж. Выключи эту половину из розетки на 15 секунд и включи обратно.`;
   if($('moff')) $('moff').onclick=massageOff;
+  syncRoom();
 }
+
+// ---------- 3D room: pull a part of the bed or a curtain, it goes exactly there ----------
+let room=null; const pend={bed:[[null,null],[null,null]],cur:null};     // where I just asked it to go, until the board repeats it
+const pendOf=p=>p&&Date.now()<p.until?p.v:null;
+try{ room=makeRoom($('room'),{
+    halves:h=>{ const l=target==='both'?live():slots[h]?.ch?[slots[h]]:[]; const ok=l.filter(b=>b.pos[0]!=null); if(ok.length&&target!=='both'&&target!==h){ target=h; save('bedTarget',h); render() } return ok.map(b=>b.idx) },
+    dead:h=>toast(slots[h]?.ch?`${SIDE_NAME[h]} половина не отвечает`:'Сначала подключи кровать'),
+    grab:k=>{ if(k==='cur') cmd('w') },
+    after:()=>syncRoom(),
+    move(hs,ax,v){ const list=hs.map(h=>slots[h]); for(const h of hs) pend.bed[h][ax]={v,until:Date.now()+(BOARD?1500:40000)};
+      toast(`${ax?'Ноги':'Спина'} → ${v}%${hs.length>1?', обе половины':', '+SIDE_NAME[hs[0]].toLowerCase()}`);
+      if(BOARD) return void cmd(`g${maskOf(list)} ${ax} ${v}`);
+      busy++; abort=false; Promise.all(list.map(b=>moveTo(b,ax,Math.round(v*MAXPOS[ax]/100)))).finally(()=>{ busy--; for(const h of hs) pend.bed[h][ax]=null; render() }) },
+    curtain(v){ pend.cur={v,until:Date.now()+2500}; curTo(v) } }) }catch(e){ console.warn(e); room=null }
+function syncRoom(){ if(!room) return; const c=board?.cu;
+  room.set([0,1].map(i=>{ const b=slots[i], ok=!!(b&&b.ch&&b.pos[0]!=null&&(!BOARD||b.ok)); return {ok,pos:ok?[pct(b.pos[0],0),pct(b.pos[1],1)]:[null,null],goal:[0,1].map(a=>{ if(!ok) return null; const g=b.goal?.[a]??-1; if(g>=0&&!pendOf(pend.bed[i][a])) return g; return pendOf(pend.bed[i][a]) }),
+      mass:ok?Math.max(b.mass?.head||0,b.mass?.foot||0):0,light:!!b?.light} }),
+    c?{ok:!!c.a,pos:c.o>=0?c.o:null,goal:pendOf(pend.cur)??(c.p>=0&&c.p!==c.o?c.p:null)}:{ok:false,pos:null,goal:null}) }
+function placeRoom(){ const r=$('room'); if(!room){ r.style.display='none'; $('manbtn').style.display='none'; return showManual(true) }
+  if(tab==='cur'){ $('curroom').appendChild(r); r.classList.add('tall'); room.view(1) } else if(tab==='bed'){ $('manlbl').after(r); r.classList.remove('tall'); room.view(0) } }
+function showManual(on){ $('manual').hidden=!on; $('manual').style.display=on?'contents':'none'; $('manbtn').textContent=on?'Скрыть кнопки':'Кнопки' }
+$('manbtn').onclick=()=>{ const on=$('manual').hidden; save('bedManual',on); showManual(on) };
+document.querySelector('.sides').classList.toggle('mini',!!room);
 
 // ---------- polling (positions, massage, light) ----------
 setInterval(()=>{ if(BOARD||busy||hold||document.hidden) return;
@@ -389,8 +429,8 @@ function applyState(j){ showErr('');
       b.mass={head:Math.max(0,x.mh),foot:Math.max(0,x.mf),min:Math.ceil(x.mr/6000)}; b.want={head:x.wh??-1,foot:x.wf??-1};
       const l=x.wl>=0?x.wl:x.l; b.light=l===1; b.moving=x.bz;
       if(x.e&&!b.failSeen) toast(`${SIDE_NAME[i]} половина не выполнила команду массажа`); b.failSeen=x.e;
-      b.mem=x.mem });
-    board=j; renderCur(); if(!hold) render() }
+      b.mem=x.mem; b.goal=[x.th??-1,x.tf??-1] });
+    board=j; renderCur(); if(!hold) render(); else syncRoom() }
 async function pollState(){ try{ const r=await fetch(`${API}/api/state`,{cache:'no-store'}); applyState(await r.json()) }
   catch(e){ showErr('Плата не отвечает. Телефон в домашнем Wi-Fi? Плата включена?') } }
 // ---------- tabs (board only: curtains + alarms live on the board) ----------
@@ -399,7 +439,7 @@ const TITLES={bed:'Кровать',cur:'Шторы',al:'Будильник'};
 function showTab(t){ tab=t; document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='tab-'+t);
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('sel',b.dataset.tab===t));
   document.querySelector('h1').textContent=TITLES[t]; $('lightbtn').style.display=t==='bed'?'':'none';
-  if(t==='al') loadRules(); if(t==='cur'&&BOARD) cmd('w'); save('bedTab',t) }
+  if(t==='al') loadRules(); if(t==='cur'&&BOARD) cmd('w'); save('bedTab',t); placeRoom() }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 if(BOARD){ $('tabs').hidden=false; showTab(LS('bedTab')||'bed') }
 
@@ -485,6 +525,7 @@ function editor(r){ const e=document.createElement('div'); e.className='ed'; e.o
   e.querySelector('#e_run').onclick=async()=>{ await saveRule(r.i,read()); await fetch(`${API}/api/run?i=${r.i}`,{method:'POST'}); toast('Запускаю. Остановить — СТОП на вкладке «Кровать»') };
   return e }
 
+showManual(!!LS('bedManual')); placeRoom(); if(room){ $('curslider').style.display='none'; $('curcard').style.padding='8px 12px'; $('curpct').style.fontSize='24px' }
 render();
 if(BOARD) setInterval(()=>{ if(tab==='cur'&&!document.hidden&&ws?.readyState===1) ws.send('w') },12000);   // keep the curtain link open while its tab is on screen
 if(BOARD){ renderLag(); wsOpen(); setTimeout(()=>{ if(!board) pollState() },1500);
