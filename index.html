@@ -486,6 +486,7 @@ function editor(r){ const e=document.createElement('div'); e.className='ed'; e.o
   return e }
 
 render();
+if(BOARD) setInterval(()=>{ if(tab==='cur'&&!document.hidden&&ws?.readyState===1) ws.send('w') },12000);   // keep the curtain link open while its tab is on screen
 if(BOARD){ renderLag(); wsOpen(); setTimeout(()=>{ if(!board) pollState() },1500);
   setInterval(()=>{ if(!document.hidden&&ws?.readyState!==1) pollState() },2000) }
 </script>
